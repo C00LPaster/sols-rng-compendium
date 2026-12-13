@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sol's RNG — Starter Guide</title>
+<style>
+:root{color-scheme:dark;--bg:#101114;--panel:#191b20;--panel2:#20232a;--line:#30343d;--text:#eceef2;--muted:#a0a6b2;--accent:#9c8cff;--green:#83d6a2;--yellow:#e7c77b;--red:#e58b8b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{width:min(820px,calc(100% - 32px));margin:36px auto 60px}header{margin-bottom:22px}
+.eyebrow{color:var(--accent);font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+h1{margin:5px 0 4px;font-size:clamp(27px,5vw,38px);letter-spacing:-1.2px}.sub{color:var(--muted);margin:0}
+.note{margin:18px 0 22px;padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:9px;background:var(--panel);color:#d4d7df}
+.progressbox{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px;margin-bottom:22px}
+.progressline{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted);margin-bottom:9px}
+.bar{height:7px;background:#30343d;border-radius:20px;overflow:hidden}.fill{height:100%;width:0%;background:var(--accent);transition:width .2s ease}
+section{margin-top:27px}h2{font-size:18px;margin:0 0 9px;letter-spacing:-.2px}.section-desc{margin:-5px 0 11px;color:var(--muted);font-size:13px}
+.list{display:grid;gap:8px}.item{display:grid;grid-template-columns:22px 1fr auto;align-items:start;gap:11px;padding:12px 13px;background:var(--panel);border:1px solid var(--line);border-radius:9px}
+.item input{width:16px;height:16px;margin:3px 0 0;accent-color:var(--accent);cursor:pointer}.name{font-weight:700}.desc{color:var(--muted);font-size:13px;margin-top:2px}
+.tag{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:3px 6px;white-space:nowrap}
+.item.done .name{color:var(--green)}.item.done .desc{opacity:.65}
+.card{padding:13px 14px;background:var(--panel);border:1px solid var(--line);border-radius:9px;margin:8px 0}
+.card h3{font-size:14px;margin:0 0 4px}.card p{font-size:13px;color:var(--muted);margin:0}
+.pill{display:inline-block;font-size:10px;border:1px solid var(--line);border-radius:5px;padding:2px 6px;color:var(--muted);margin-left:5px}
+.tip,.callout{padding:13px 14px;border-radius:9px;margin-top:10px;font-size:13px}
+.tip{background:var(--panel2);color:#d5d8df}.callout{border:1px solid #5b5035;background:#242117;color:#e8ddc2}
+.code{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:12px 13px;background:var(--panel);border:1px solid var(--line);border-radius:9px;margin:8px 0}
+.code-name{font-weight:750;font-family:ui-monospace,Consolas,monospace}.reward{font-size:12px;color:var(--muted);margin-top:3px}
+.status{font-size:10px;color:var(--green);text-transform:uppercase;letter-spacing:.7px}.status.uncertain{color:var(--yellow)}
+button{background:transparent;color:var(--text);border:1px solid var(--line);padding:8px 11px;border-radius:7px;cursor:pointer;font:inherit;font-size:12px}
+button:hover{border-color:#8172d5;background:#24212f}.primary{background:#302b49;border-color:#51477b}
+input[type=text],textarea{width:100%;background:#111318;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:11px;font:inherit;outline:none}
+input[type=text]:focus,textarea:focus{border-color:var(--accent)}textarea{min-height:88px;resize:vertical}
+.ai-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.prompts{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}
+footer{margin-top:28px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:14px}
+a{color:#b7aaff;text-decoration:none}a:hover{text-decoration:underline}
+@media(max-width:520px){.wrap{margin-top:25px}.item{grid-template-columns:22px 1fr}.tag{grid-column:2;justify-self:start}.code{grid-template-columns:1fr}.code button{justify-self:start}}
+
+/* Polished layout + motion */
+html{scroll-behavior:smooth;scroll-padding-top:86px}
+body{background:
+ radial-gradient(900px 480px at 8% -8%,rgba(156,140,255,.14),transparent 62%),
+ radial-gradient(760px 420px at 100% 8%,rgba(91,133,220,.10),transparent 58%),
+ var(--bg)}
+.wrap{width:min(920px,calc(100% - 32px));margin:28px auto 70px}
+header{position:relative;overflow:hidden;padding:28px 25px 25px;border:1px solid var(--line);border-radius:18px;
+ background:linear-gradient(135deg,rgba(35,32,53,.98),rgba(25,27,32,.96) 58%,rgba(27,37,54,.96));
+ box-shadow:0 18px 55px rgba(0,0,0,.22)}
+header:after{content:"";position:absolute;width:230px;height:230px;border-radius:50%;right:-75px;top:-120px;
+ background:radial-gradient(circle,rgba(156,140,255,.22),transparent 70%);pointer-events:none}
+.eyebrow{letter-spacing:2.5px}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.08;margin:10px 0}
+.sub{max-width:650px;font-size:14px}
+.topnav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 20px}
+.topnav a{font-size:12px;color:#d8d1ff;border:1px solid var(--line);background:rgba(25,27,32,.8);padding:7px 10px;border-radius:999px}
+.topnav a:hover{background:#302b49;text-decoration:none;border-color:#7164b5}
+.note{border-radius:12px;line-height:1.65}
+.progressbox{position:sticky;top:10px;z-index:5;backdrop-filter:blur(14px);background:rgba(25,27,32,.91);box-shadow:0 8px 28px rgba(0,0,0,.18)}
+.bar{height:9px}
+.fill{background:linear-gradient(90deg,#8d7cff,#b9aaff,#82d8c2);border-radius:20px}
+section{padding-top:8px;margin-top:32px;scroll-margin-top:82px}
+h2{font-size:20px}
+h3{margin:19px 0 9px}
+.item,.card,.code{border-radius:12px;transition:transform .18s ease,border-color .18s ease,background .18s ease,opacity .2s ease}
+.item:hover,.card:hover,.code:hover{transform:translateY(-2px);border-color:#625a83;background:#1d2027}
+.item{padding:13px 14px}
+.item input{width:18px;height:18px}
+.item.done{border-color:rgba(131,214,162,.35);background:rgba(33,58,47,.34)}
+.item.done .name{text-decoration:line-through;text-decoration-color:rgba(131,214,162,.55)}
+.tag{background:rgba(255,255,255,.025)}
+button{transition:transform .15s ease,border-color .15s ease,background .15s ease}
+button:active{transform:scale(.97)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.primary{background:linear-gradient(135deg,#42386c,#302b49)}
+.search-wrap{margin:12px 0 14px}
+.search-wrap input{background:var(--panel);border-radius:10px}
+.search-hint{font-size:11px;color:var(--muted);margin:5px 2px 0}
+.empty-search{display:none;padding:12px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:13px}
+#backtop{position:fixed;right:18px;bottom:18px;z-index:8;display:none;border-radius:999px;padding:10px 13px;
+ background:#302b49;border-color:#7164b5;box-shadow:0 8px 25px rgba(0,0,0,.35)}
+#backtop.show{display:block;animation:popin .2s ease}
+footer{line-height:1.8}
+.reveal{opacity:0;transform:translateY(13px);transition:opacity .55s ease,transform .55s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+@keyframes popin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){
+ .wrap{margin:16px auto 55px}
+ header{padding:22px 18px;border-radius:14px}
+ .progressbox{top:6px}
+ .topnav{gap:6px}
+ .topnav a{font-size:11px;padding:6px 8px}
+ .item{gap:9px;padding:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+ .reveal{opacity:1;transform:none}
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<header id="top"><div class="eyebrow">Unofficial player-made guide · All progression stages</div><h1>Sol's RNG<br>Starter Guide</h1><p class="sub">A practical roadmap from your first glove to late-game gear — with settings, checklists, useful systems, and an AI help desk.</p></header>
+<nav class="topnav" aria-label="Quick navigation">
+<a href="#gear">⚙ Gear</a><a href="#codes">⌁ Codes</a><a href="#settings">☷ Settings</a><a href="#filter">✦ Aura filter</a><a href="#workshop">⌂ Workshop</a><a href="#systems">◎ Other systems</a><a href="#ai">✧ AI help</a><a href="#offline-game">🎮 Tetris</a>
+</nav>
+<div class="note"><strong>For every player:</strong> Start at the gear you currently own. If you are brand new, begin with Luck Glove; if you already have later gear, skip ahead. This is a suggested roadmap, not a mandatory order. Check current in-game recipes before spending rare materials.</div>
+<div class="progressbox"><div class="progressline"><span>Progress checklist</span><strong id="count">0 completed</strong></div><div class="bar"><div class="fill" id="fill"></div></div><div class="search-hint" id="save-status" aria-live="polite">Progress saves automatically on this browser.</div></div>
+
+<section id="gear" class="reveal">
+<h2>1. Gear progression — the bigger picture</h2>
+<p class="section-desc">This is a roadmap, not one mandatory straight line. Right-hand gear, left-hand gear, and pocket gear are different slots. Crafting tiers are labels, not a promise that every item in a tier is equally easy or the best next upgrade.</p>
+<div class="callout"><strong>Choose your own starting point:</strong> Begin with Luck Glove if you are new, or find the gear you already own and continue from there. The T7–T12 section is included for experienced players too; those are long-term goals, not beginner chores. Check Jake's live recipe before farming because updates can change requirements.</div>
+<div class="search-wrap">
+<label for="gear-search"><strong>Find your gear</strong></label>
+<input id="gear-search" type="text" placeholder="Search gear names, tiers, or descriptions…" autocomplete="off">
+<p class="search-hint">Search filters the gear checklist below. Clear the search to see everything again.</p>
+</div>
+<div id="gear-empty" class="empty-search">No matching gear found. Try a shorter search.</div>
+<h3>Right-hand gear — main device path</h3>
+<div class="list">
+<label class="item"><input type="checkbox"><div><div class="name">Luck Glove</div><div class="desc">The usual first crafted right-hand gear. Gives +25% Luck. Jake’s Workshop recipe: 2 Divinus, 1 Crystallized, and 3 Rare.</div></div><span class="tag">T1 · beginner</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Desire Glove</div><div class="desc">An early upgrade after Luck Glove, giving +40% Luck. If you already have it, mark it complete and continue.</div></div><span class="tag">T1</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Solar Device + Lunar Device</div><div class="desc">Two early devices. Lunar is useful as a crafting component even if it isn't the gear you keep equipped.</div></div><span class="tag">T1</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Eclipse Device</div><div class="desc">Combines the Solar and Lunar path. Keep it as a progression milestone.</div></div><span class="tag">T2</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Exo Gauntlet</div><div class="desc">An important mid-progression milestone and a component used for Exoflex Device. Don't skip planning for it.</div></div><span class="tag">T3</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Windstorm Device</div><div class="desc">Another T3 right-hand option. Compare its recipe and bonuses with Exo instead of assuming every player must craft both immediately.</div></div><span class="tag">T3</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Subzero Device</div><div class="desc">A later early-game upgrade in the right-hand device ladder.</div></div><span class="tag">T4</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Galactic Device / Volcanic Device</div><div class="desc">T5 options. Galactic is also used later in the Starshaper crafting chain.</div></div><span class="tag">T5</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Exoflex Device</div><div class="desc">A major upgrade that uses Exo Gauntlet as a component. Plan its large material list before spending rare auras.</div></div><span class="tag">T6</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Hologrammer</div><div class="desc">T6 device with an item-duplication effect. Useful, but it is not the end of the gear ladder.</div></div><span class="tag">T6</span></label>
+</div>
+<h3>After Hologrammer — long-term right-hand goals</h3>
+<div class="list">
+<label class="item"><input type="checkbox"><div><div class="name">Ragnaröker</div><div class="desc">T7 right-hand gear. Has extra bonuses in certain weather/biomes; treat it as a later branch, not an automatic next craft.</div></div><span class="tag">T7</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Starshaper</div><div class="desc">T8 device that uses Galactic Device and Gravitational Device as components. This is one reason the left-hand path matters too.</div></div><span class="tag">T8</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Neuralyzer</div><div class="desc">T9 device that requires Hologrammer. A major late-game upgrade.</div></div><span class="tag">T9</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Genesis Drive</div><div class="desc">T10 device in the later crafting chain after Neuralyzer.</div></div><span class="tag">T10</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Heavenly Device</div><div class="desc">T11 late-game device requiring Genesis Drive and additional rare materials.</div></div><span class="tag">T11</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Singularity Gauntlet</div><div class="desc">T12 top-end goal in the current listed gear ladder. Very long-term; don't worry about it while starting out.</div></div><span class="tag">T12</span></label>
+</div>
+<h3>Left-hand gear — a separate progression track</h3>
+<div class="list">
+<label class="item"><input type="checkbox"><div><div class="name">Gemstone Gauntlet</div><div class="desc">Early left-hand option with a changing luck or roll-speed bonus.</div></div><span class="tag">T1</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Dark Matter Device</div><div class="desc">Another early left-hand utility option.</div></div><span class="tag">T2</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Jackpot Gauntlet</div><div class="desc">A left-hand milestone with a bonus when Jackpot is rolled.</div></div><span class="tag">T3</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Flesh Device</div><div class="desc">Changes how Bonus Rolls work. Check the effect before choosing it over another left-hand item.</div></div><span class="tag">T3</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Gravitational Device</div><div class="desc">Important left-hand device that improves the Bonus Roll multiplier and is used for Starshaper.</div></div><span class="tag">T8</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Darkshader</div><div class="desc">A later left-hand option with its own Bonus Roll effect.</div></div><span class="tag">T8</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Pole Light Core Device</div><div class="desc">A high-tier left-hand device and a long-term target.</div></div><span class="tag">T9</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">The Thing</div><div class="desc">A late-game left-hand device with a powerful Bonus Roll effect.</div></div><span class="tag">T10</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Unfathomable Ruins</div><div class="desc">T11 endgame left-hand option. Its effect differs from ordinary Bonus Roll gear.</div></div><span class="tag">T11</span></label>
+</div>
+<div class="tip"><strong>Important:</strong> Don't treat the left-hand list as a strict craft-everything-in-order checklist. Compare the current effect, recipe, and what the next device needs. For example, Gravitational Device is a useful target partly because Starshaper needs it.</div>
+</section>
+
+<section id="codes" class="reveal">
+<h2>2. Codes</h2><p class="section-desc">Codes are case-sensitive. Copy them exactly, then redeem them in-game. Code status can change without warning.</p>
+<div class="code"><div><div class="code-name">AdominAbuse</div><div class="reward">Reward: 3 Miracle Roses</div><div class="status">Reported active · checked Dec 12, 2026</div></div><button data-copy="AdominAbuse">Copy code</button></div>
+<div class="code"><div><div class="code-name">AdosTAKEOVER</div><div class="reward">Reward: 1 Ado's TAKEOVER Package I Voucher</div><div class="status">Reported active · checked Dec 12, 2026</div></div><button data-copy="AdosTAKEOVER">Copy code</button></div>
+<div class="code"><div><div class="code-name">SolsRNGUPD</div><div class="reward">Reported reward: Pump King's Blood and Pumpkin Potion Boxes</div><div class="status uncertain">Status disputed · try it, not guaranteed</div></div><button data-copy="SolsRNGUPD">Copy code</button></div>
+<div class="tip"><strong>How to redeem:</strong> Open the in-game Menu → Settings → Miscellaneous → Open beside Redeem Code. Paste the code and press Redeem. If it says invalid or expired, it no longer works for your account.</div>
+<div class="tip">Code listings checked against <a href="https://solsrng.org/codes/" target="_blank" rel="noopener">a live code tracker</a> and <a href="https://www.dexerto.com/roblox/sols-rng-codes-3297873/" target="_blank" rel="noopener">a December 2026 code roundup</a>. Trackers disagree on some older codes, so this page only highlights two broadly corroborated codes and one disputed code.</div>
+</section>
+
+<section id="settings" class="reveal">
+<h2>3. Roll Settings — what to do</h2><p class="section-desc">Open Menu → Settings → Roll Settings. Don't copy someone else's exact numbers; thresholds depend on what they want to protect or auto-equip.</p>
+<div class="card"><h3>Delete Warning Rarity <span class="pill">Warning toggle + threshold</span></h3><p><strong>Beginner suggestion:</strong> Turn the warning ON, then choose a threshold only after reading the in-game description. It should warn before deleting an aura at or above the chosen rarity. If unsure, leave deletion automation off and keep the warning enabled.</p></div>
+<div class="card"><h3>Swap Warning Rarity <span class="pill">Warning toggle + threshold</span></h3><p><strong>Beginner suggestion:</strong> Turn the warning ON to avoid accidentally replacing a valuable equipped aura. Don't copy the huge number in the screenshot; set a threshold that protects the auras they care about.</p></div>
+<div class="card"><h3>Auto Equip Rarity <span class="pill">Enable + number</span></h3><p><strong>Beginner suggestion:</strong> Leave automatic equipping OFF until they understand the threshold. When enabled, read the rarity rule carefully and choose a value that won't constantly replace their preferred aura.</p></div>
+<div class="card"><h3>Cutscene Skip Rarity <span class="pill">Enable + number</span></h3><p><strong>Beginner suggestion:</strong> Optional. Keep it conservative or disabled at first so new discoveries still feel special. Later, set the threshold to skip common cutscenes while keeping rare ones.</p></div>
+<div class="card"><h3>Buffs Enabled <span class="pill">Checkbox</span></h3><p><strong>Suggestion: ON.</strong> This allows active buffs to apply. Keep it enabled when using potions or other buffs.</p></div>
+<div class="card"><h3>Storage Full Warning <span class="pill">Checkbox</span></h3><p><strong>Suggestion: ON.</strong> Helps notice when aura storage is full so they can manage it before continuing to roll.</p></div>
+<div class="card"><h3>Play New Aura Cutscene <span class="pill">Checkbox</span></h3><p><strong>Suggestion: ON at first.</strong> It lets them see the discovery cutscene for new auras. They can turn it off later if they prefer faster sessions.</p></div>
+<div class="card"><h3>Aura Filter <span class="pill">Open button</span></h3><p>Open this to choose which auras the game should keep or skip. Beginner setup is explained in the next section.</p></div>
+<div class="callout"><strong>Important:</strong> Numeric rarity thresholds depend on what you want to keep or automatically equip. Read each setting carefully and start with conservative values until you understand what it does.</div>
+</section>
+
+<section id="filter" class="reveal">
+<h2>4. Aura Filter — beginner setup</h2><p class="section-desc">Open Menu → Settings → Roll Settings → Aura Filter → Open. The exact layout may change after updates.</p>
+<div class="card"><h3>Start with KEEP</h3><p>Keep auras needed for the next Jake's Workshop recipe, quests, achievements, collection goals, and anything rare or unfamiliar. When unsure, keep it.</p></div>
+<div class="card"><h3>Only add SKIP entries when certain</h3><p>Use Skip only for common auras they have plenty of and know they will not need. Don't add a whole rarity tier to Skip just to make the list shorter.</p></div>
+<div class="card"><h3>Update the filter when the goal changes</h3><p>Before farming a new recipe, check its required auras and move those to Keep. After crafting, review the list again.</p></div>
+<div class="tip">A safe beginner rule: don't automate deleting or skipping unfamiliar auras. A missed material can cost much more time than a full inventory.</div>
+</section>
+
+<section id="workshop" class="reveal">
+<h2>5. Jake's Workshop habits</h2><p class="section-desc">Treat the Workshop like a shopping list for the next upgrade.</p>
+<div class="list">
+<label class="item"><input type="checkbox"><div><div class="name">Choose one main gear goal</div><div class="desc">Pick the next realistic upgrade instead of splitting every material across several recipes.</div></div><span class="tag">Plan</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Inspect the full recipe first</div><div class="desc">Check every aura, item, coin cost, and sub-recipe before farming.</div></div><span class="tag">Plan</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Check sub-recipes</div><div class="desc">Some gear needs components crafted first. Work out the full chain before using rare materials.</div></div><span class="tag">Plan</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Review Auto Add before crafting</div><div class="desc">If using Auto Add, inspect what it selected before confirming. Don't consume the last copy of an aura without checking other needs.</div></div><span class="tag">Careful</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Re-check the next goal after each craft</div><div class="desc">Your best next upgrade may change once you own a new piece of gear.</div></div><span class="tag">Routine</span></label>
+</div>
+</section>
+
+<section class="reveal">
+<h2>6. Things to do on a fresh restart</h2><p class="section-desc">A practical routine used by experienced players to avoid wasting time and materials.</p>
+<div class="list">
+<label class="item"><input type="checkbox"><div><div class="name">Finish the tutorial and claim its rewards</div><div class="desc">Learn the core controls and collect anything the tutorial gives.</div></div><span class="tag">First</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Check current codes</div><div class="desc">Redeem working codes early. They can provide useful event items and boosts.</div></div><span class="tag">Free rewards</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Set up safe Roll Settings</div><div class="desc">Enable storage and warning options; avoid aggressive auto-equip or skip thresholds until understood.</div></div><span class="tag">First</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Check quests and achievements</div><div class="desc">Do easy objectives while exploring instead of making separate trips for every task.</div></div><span class="tag">Routine</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Collect useful items and biome drops</div><div class="desc">Learn what ground items are used for and pick up relevant materials as you explore.</div></div><span class="tag">Routine</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Plan one Workshop recipe</div><div class="desc">Know the next goal and save its required materials instead of crafting random items.</div></div><span class="tag">Efficient</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Learn Stella's Cauldron</div><div class="desc">Understand potion recipes, effects, and durations before spending rare ingredients.</div></div><span class="tag">Progression</span></label>
+<label class="item"><input type="checkbox"><div><div class="name">Check storage before long sessions</div><div class="desc">Make room for useful finds and confirm the filter won't skip something important.</div></div><span class="tag">Routine</span></label>
+</div>
+</section>
+
+<section id="systems" class="reveal">
+<h2>7. Other systems worth learning</h2>
+<div class="card"><h3>Biomes</h3><p>Learn which auras and materials are tied to particular biomes, and check the biome before spending items to change it.</p></div>
+<div class="card"><h3>Potions and buffs</h3><p>Read each effect and duration. Save useful boosts for a session where you can actually use them.</p></div>
+<div class="card"><h3>Item Collector and inventory</h3><p>Learn how collection works, what gets picked up, and how to avoid a full inventory.</p></div>
+<div class="card"><h3>Bank, quests, achievements, and events</h3><p>Learn their unlock requirements and rewards. Check rotating or limited-time content in-game. Some quests unlock useful long-term rewards, so don't ignore the quest menu.</p></div>
+<div class="card"><h3>Pocket gear: lanterns and talismans</h3><p>These are separate from your right- and left-hand gear. Lanterns can help with biome odds, while talismans are longer-term bonuses tied to their own unlocks or progression. Check Rin and Stella's Cauldron as you unlock them.</p></div>
+<div class="card"><h3>Limbo and Dave's questline</h3><p>Learn how to unlock Limbo and keep track of Dave's quests when they become available. Later progression can depend on quest milestones, not just crafting gauntlets.</p></div>
+<div class="card"><h3>Biome tools and special consumables</h3><p>Learn what Strange Controllers, Biome Randomizers, and other biome-related items do before using them. Save rare consumables for a clear goal rather than using them randomly.</p></div>
+<div class="card"><h3>Later progression</h3><p>After the Hologrammer stage, the roadmap continues through Ragnaröker, Starshaper, Neuralyzer, Genesis Drive, Heavenly Device, and Singularity Gauntlet, alongside separate left-hand and pocket-gear goals. This is late-game planning, not something a beginner needs to rush.</p></div>
+</section>
+
+<section id="ai" class="reveal">
+<h2>8. AI help desk</h2><p class="section-desc">Use an AI service you already have access to for a Sol's RNG coach. The guide prepares the instructions and your question for you.</p>
+<div class="card">
+<h3>Use your own AI <span class="pill">Works now</span></h3>
+<p>Choose ChatGPT, Gemini, or Claude. The guide copies a Sol's RNG coach prompt and opens the service in a new tab. Paste the copied prompt into its chat and send it. The AI runs on that service, not inside this website.</p>
+<label for="askbox"><strong>Your question</strong></label>
+<textarea id="askbox" placeholder="Example: What should I craft next? Leave blank to start with the coach's first question."></textarea>
+<div class="prompts">
+<button type="button" class="prompt" data-prompt="Where do I get [item name] in Sol's RNG? Explain the steps for a beginner.">Where do I get an item?</button>
+<button type="button" class="prompt" data-prompt="What's a reliable way for my current stage to get [item/aura] in Sol's RNG? Explain the route.">Best way to get something?</button>
+<button type="button" class="prompt" data-prompt="What should I craft next based on my current gear and materials? Ask me what you need to know first.">What should I craft next?</button>
+<button type="button" class="prompt" data-prompt="Explain this Sol's RNG setting in simple terms and walk me through a safe beginner setup: [setting name].">Explain a setting</button>
+</div>
+<div class="ai-actions">
+<button class="primary provider" data-url="https://chatgpt.com/">Use ChatGPT</button>
+<button class="provider" data-url="https://gemini.google.com/">Use Gemini</button>
+<button class="provider" data-url="https://claude.ai/">Use Claude</button>
+<button id="clear" type="button">Clear question</button>
+</div>
+<p id="ai-status" class="desc" aria-live="polite">Choose an AI service. Your coach instructions and question will be copied; paste them into the new tab and send.</p>
+</div>
+</section>
+
+<div class="tip"><strong>Golden rule:</strong> Keep unfamiliar auras, check recipes before spending rare materials, and understand a setting before enabling automatic actions. Progress is better when you know why you're doing each step.</div>
+
+<section id="offline-game" class="reveal">
+<h2>🎮 Need a break? Play Tetris.</h2>
+<p class="section-desc">A tiny standalone game you can download and play without internet.</p>
+<div class="card">
+  <h3>Offline Tetris</h3>
+  <p>Open Tetris as its own mini app. You can install it from your browser, then play offline after the first visit.</p>
+  <p style="margin-top:10px"><a class="primary" href="./tetris/" style="display:inline-block;padding:9px 13px;border-radius:8px;border:1px solid #51477b">🎮 Open / Install Offline Tetris</a></p>
+  <p style="margin-top:8px;font-size:11px">Open the game once while online. If your browser offers installation, choose Install. After the first visit, the game is cached for offline play.</p>
+</div>
+</section>
+
+<footer>
+Unofficial player-made guide. Gear balance, recipes, codes, settings, and rewards can change. Verify exact costs and effects in the live game.
+<br><br>
+Useful references: <a href="https://solsrngwiki.com/wiki/gears/" target="_blank" rel="noopener">Gear list and tiers</a> · <a href="https://solsrngwiki.com/" target="_blank" rel="noopener">Sol's RNG Wiki</a> · <a href="https://solsrng.org/codes/" target="_blank" rel="noopener">Code tracker</a> · <a href="https://www.dexerto.com/roblox/sols-rng-codes-3297873/" target="_blank" rel="noopener">Code roundup</a> · <a href="https://solsrngwiki.com/" target="_blank" rel="noopener">Sol's RNG Wiki</a>
+<button id="reset" type="button" style="float:right">Reset checklists</button>
+</footer>
+</div>
+<button id="backtop" type="button" aria-label="Back to top">↑ Top</button>
+<script>
+const checks=[...document.querySelectorAll('input[type="checkbox"]')];
+const count=document.getElementById('count'),fill=document.getElementById('fill');
+const CHECKLIST_STORAGE_KEY='sols-rng-guide-checklist-v2';
+const OLD_CHECKLIST_STORAGE_KEY='sols-rng-guide-checklist-v1';
+function loadChecklist(){
+  try{
+    const current=localStorage.getItem(CHECKLIST_STORAGE_KEY);
+    if(current){
+      const saved=JSON.parse(current);
+      checks.forEach((c,i)=>{c.checked=Boolean(saved[i])});
+    }else{
+      const old=JSON.parse(localStorage.getItem(OLD_CHECKLIST_STORAGE_KEY)||'{}');
+      checks.forEach((c,i)=>{c.checked=i===0?false:Boolean(old[i-1])});
+      saveChecklist();
+    }
+  }catch(error){console.warn('Could not load saved checklist.',error)}
+}
+function saveChecklist(){
+  try{
+    const saved={};
+    checks.forEach((c,i)=>{saved[i]=c.checked});
+    localStorage.setItem(CHECKLIST_STORAGE_KEY,JSON.stringify(saved));
+    const label=document.getElementById('save-status');
+    if(label) label.textContent='✓ Progress saved on this browser.';
+  }catch(error){
+    console.warn('Could not save checklist.',error);
+    const label=document.getElementById('save-status');
+    if(label) label.textContent='Saving is unavailable in this browser session.';
+  }
+}
+function update(){const done=checks.filter(c=>c.checked).length;count.textContent=`${done} / ${checks.length} completed`;fill.style.width=`${done/checks.length*100}%`;checks.forEach(c=>c.closest('.item').classList.toggle('done',c.checked))}
+loadChecklist();
+checks.forEach(c=>c.addEventListener('change',()=>{saveChecklist();update()}));
+document.getElementById('reset').addEventListener('click',()=>{checks.forEach(c=>c.checked=false);saveChecklist();update()});update();
+async function copyText(value){try{await navigator.clipboard.writeText(value);return true}catch(e){return false}}
+document.querySelectorAll('[data-copy]').forEach(btn=>btn.addEventListener('click',async()=>{const ok=await copyText(btn.dataset.copy);btn.textContent=ok?'Copied!':'Select and copy';setTimeout(()=>btn.textContent='Copy code',1400)}));
+document.querySelectorAll('.prompt').forEach(btn=>btn.addEventListener('click',()=>{document.getElementById('askbox').value=btn.dataset.prompt;document.getElementById('askbox').focus()}));
+document.getElementById('clear').addEventListener('click',()=>{document.getElementById('askbox').value='';document.getElementById('ai-status').textContent='Question cleared.'});
+const coach="You are a knowledgeable, patient Sol's RNG progression coach teaching a beginner. Explain things in simple language, one step at a time. Help with right-hand, left-hand, and pocket gear progression; T1–T12 devices; crafting recipes; item locations; biomes; auras; potions; quests; Roll Settings; and Aura Filter setup. Explain that gear tiers are not always a strict crafting order and that some gear branches are optional or situational. Ask only one useful question at a time. Never assume the player owns an item or has unlocked a feature. When giving a farming route, explain where to go, what to look for, and why. Prefer the player's current stage and avoid recommending unnecessary upgrades. Do not assume Hologrammer is the end of progression. Mention late-game goals only when relevant, and clearly label them as long-term targets. If a detail may have changed, say so and suggest checking the live in-game recipe or a current reliable source. Do not invent item drops, codes, stats, or recipes. Do not dump search results. If unsure, say so. Be encouraging, but don't overwhelm the beginner.";
+const first='If I have not provided a question, start by asking: “What gear do you currently have, and what are you trying to get next?” Ask only one question at a time.';
+document.querySelectorAll('.provider').forEach(btn=>btn.addEventListener('click',async()=>{
+ const box=document.getElementById('askbox'),status=document.getElementById('ai-status');
+ const q=box.value.trim();
+ const prompt=coach+'\\n\\n'+first+(q?'\\n\\nAnswer my question first. Ask about my current gear only if it is needed: '+q:'');
+ const tab=window.open(btn.dataset.url,'_blank','noopener');
+ let copied=false;
+ try{await navigator.clipboard.writeText(prompt);copied=true}catch(e){}
+ status.textContent=copied?'✓ Coach prompt copied. Paste it into the new tab to start.':'Clipboard access was blocked. You can still open the AI site, but the prompt was not copied.';
+ if(!tab) status.textContent+=' Your browser blocked the new tab; allow pop-ups for this page or open the AI site yourself.';
+}));
+
+// Gear search only filters checklist rows inside the gear section.
+const gearSearch=document.getElementById('gear-search');
+if(gearSearch){
+  gearSearch.addEventListener('input',()=>{
+    const query=gearSearch.value.trim().toLowerCase();
+    const gearSection=document.getElementById('gear');
+    const rows=[...gearSection.querySelectorAll('.item')];
+    let shown=0;
+    rows.forEach(row=>{
+      const match=row.textContent.toLowerCase().includes(query);
+      row.hidden=!match;
+      if(match) shown++;
+    });
+    const empty=document.getElementById('gear-empty');
+    empty.style.display=shown===0?'block':'none';
+    gearSection.querySelectorAll('h3').forEach(h=>{
+      let next=h.nextElementSibling, visible=false;
+      while(next && next.tagName!=='H3'){
+        if(next.matches('.item') && !next.hidden) visible=true;
+        if(next.matches('.list') && [...next.querySelectorAll('.item')].some(x=>!x.hidden)) visible=true;
+        next=next.nextElementSibling;
+      }
+      h.hidden=!!query && !visible;
+    });
+  });
+}
+// Gentle section reveal animations; content remains visible if animation APIs are unavailable.
+const revealItems=[...document.querySelectorAll('.reveal')];
+if('IntersectionObserver' in window){
+  const observer=new IntersectionObserver(entries=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){entry.target.classList.add('visible');observer.unobserve(entry.target)}
+    });
+  },{threshold:.06});
+  revealItems.forEach(item=>observer.observe(item));
+}else revealItems.forEach(item=>item.classList.add('visible'));
+// Back-to-top control.
+const backtop=document.getElementById('backtop');
+window.addEventListener('scroll',()=>backtop.classList.toggle('show',window.scrollY>550),{passive:true});
+backtop.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+
+</script>
+</body>
+</html>

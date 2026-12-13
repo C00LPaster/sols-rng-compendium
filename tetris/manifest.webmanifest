@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Offline Tetris",
+  "short_name": "Tetris",
+  "description": "A small, installable Tetris game that works offline.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101114",
+  "theme_color": "#17151f",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
